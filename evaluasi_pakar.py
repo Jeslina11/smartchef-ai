@@ -1,13 +1,15 @@
 import sqlite3
 import pandas as pd
-import re # Tambahkan import re
+import re 
 from backward_chaining import BackwardChainingEngine
 
 def run_evaluation(n_samples=1050):
     engine = BackwardChainingEngine(db_path='resep_masakan.db')
     engine.max_results = 500
     conn = sqlite3.connect('resep_masakan.db')
-    # Mengambil semua resep atau sebanyak n_samples
+    cursor = conn.cursor()
+
+    # Mengambil semua resep 
     query = f"SELECT nama_resep, bahan_pokok FROM resep ORDER BY id LIMIT {n_samples}"
     df_test = pd.read_sql_query(query, conn)
     conn.close()
@@ -18,10 +20,7 @@ def run_evaluation(n_samples=1050):
 
     for index, row in df_test.iterrows():
         nama_asli = row['nama_resep']
-        
-        # --- PERBAIKAN DI SINI: Gunakan Regex agar sinkron dengan Engine ---
         raw_bahan = row['bahan_pokok'] if row['bahan_pokok'] else ""
-        # Memotong berdasarkan koma, titik koma, baris baru, atau pipe
         bahan_fakta = [
             b.strip().lower().replace('_', ' ') 
             for b in re.split(r'[;,\n\r|]+', raw_bahan) 
@@ -30,13 +29,11 @@ def run_evaluation(n_samples=1050):
         
         # Jalankan rekomendasi
         rekomendasi = engine.recommend(bahan_fakta)
-        
         ditemukan = False
         posisi = -1
         persentase = 0
         
         for i, rek in enumerate(rekomendasi):
-            # Cek kecocokan nama resep dengan pembersihan spasi
             if " ".join(rek['nama'].lower().split()) == " ".join(nama_asli.lower().split()):
                 ditemukan = True
                 posisi = i + 1 

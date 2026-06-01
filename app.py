@@ -9,7 +9,7 @@ from backward_chaining import BackwardChainingEngine
 
 app = Flask(__name__)
 
-# Konfigurasi Folder - Pastikan folder 'static/uploads' ada untuk menampilkan gambar di web
+# Konfigurasi Folder Upload
 UPLOAD_FOLDER = os.path.join('static', 'uploads')
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
@@ -19,6 +19,7 @@ print("="*70)
 print("⏳ Memuat model YOLOv11...")
 print("="*70)
 try:
+    # Menggunakan model best.pt sesuai koordinasi riset SmartChef AI
     model = YOLO('models/best.pt')  
     print(f"Model YOLO berhasil dimuat!")
     print(f"Total kelas: {len(model.names)}")
@@ -27,10 +28,11 @@ except Exception as e:
     model = None
 
 # 2. Inisialisasi Sistem Pakar
+# Menggunakan database resep_masakanew.db sesuai pembaruan kolom
 print("\n" + "="*70)
 print("Menginisialisasi Backward Chaining Engine...")
 print("="*70)
-engine = BackwardChainingEngine(db_path='resep_masakan.db')
+engine = BackwardChainingEngine(db_path='resep_masakanew.db')
 
 print("\n" + "="*70)
 print("SISTEM SIAP!")
@@ -44,6 +46,7 @@ def deteksi_bahan(gambar_path):
     if model is None:
         return set(), None
 
+    # Melakukan prediksi dengan confidence threshold 0.15
     results = model.predict(
         source=gambar_path, 
         conf=0.15, 
@@ -58,9 +61,11 @@ def deteksi_bahan(gambar_path):
     for box in result.boxes:
         class_id = int(box.cls[0])
         nama_bahan_raw = model.names[class_id]
-        # Normalisasi: Bawang_Merah -> bawang merah
-        nama_bersih = nama_bahan_raw.lower().replace("_", " ")
-        bahan_terdeteksi.add(nama_bersih)
+        
+        # Sesuai database (image_9c0583.png), kita simpan raw name (misal: Bawang_Putih)
+        # agar mempermudah perbandingan set() di backward_chaining.py nantinya.
+        bahan_terdeteksi.add(nama_bahan_raw)
+        
     img_visualisasi = result.plot()
 
     filename_hasil = "result_" + os.path.basename(gambar_path)
@@ -100,11 +105,14 @@ def index():
                 print(f"❌ Gagal memproses data kamera: {e}")
 
         if path_simpan:
-            # Tahap 1: Deteksi Objek (YOLO)
+            # Tahap 1: Deteksi Objek (YOLOv11)
             bahan_terdeteksi, file_visualisasi = deteksi_bahan(path_simpan)
             
-            # Tahap 2: Rekomendasi Resep (Sistem Pakar Backward Chaining)
-            print(f"🔍 Mencari resep berdasarkan bahan: {bahan_terdeteksi}")
+            # Tahap 2: Rekomendasi Resep (Backward Chaining)
+            print(f"🔍 Mencari resep berdasarkan bahan terdeteksi: {bahan_terdeteksi}")
+            
+            # Mengirimkan list bahan ke engine
+            # Engine akan memproses perbandingan dengan kolom "bahan_diperlukan"
             rekomendasi = engine.recommend(list(bahan_terdeteksi))
             
             # Kirim data ke result.html
@@ -127,5 +135,5 @@ def health_check():
     }
 
 if __name__ == '__main__':
-    # Gunakan host 0.0.0.0 agar bisa diakses di jaringan yang sama (untuk demo pakai HP)
+    # Menjalankan Flask di port 5000
     app.run(debug=True, host='0.0.0.0', port=5000)
