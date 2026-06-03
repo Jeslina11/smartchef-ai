@@ -5,7 +5,7 @@ import datetime
 import numpy as np
 from flask import Flask, render_template, request, url_for
 from ultralytics import YOLO
-from backward_chaining import BackwardChainingEngine
+from forward_chaining import ForwardChainingEngine
 
 app = Flask(__name__)
 
@@ -30,9 +30,9 @@ except Exception as e:
 # 2. Inisialisasi Sistem Pakar
 # Menggunakan database resep_masakanew.db sesuai pembaruan kolom
 print("\n" + "="*70)
-print("Menginisialisasi Backward Chaining Engine...")
+print("Menginisialisasi Forward Chaining Engine...")
 print("="*70)
-engine = BackwardChainingEngine(db_path='resep_masakanew.db')
+engine = ForwardChainingEngine(db_path='resep_masakanew.db')
 
 print("\n" + "="*70)
 print("SISTEM SIAP!")
@@ -61,9 +61,6 @@ def deteksi_bahan(gambar_path):
     for box in result.boxes:
         class_id = int(box.cls[0])
         nama_bahan_raw = model.names[class_id]
-        
-        # Sesuai database (image_9c0583.png), kita simpan raw name (misal: Bawang_Putih)
-        # agar mempermudah perbandingan set() di backward_chaining.py nantinya.
         bahan_terdeteksi.add(nama_bahan_raw)
         
     img_visualisasi = result.plot()
@@ -108,7 +105,7 @@ def index():
             # Tahap 1: Deteksi Objek (YOLOv11)
             bahan_terdeteksi, file_visualisasi = deteksi_bahan(path_simpan)
             
-            # Tahap 2: Rekomendasi Resep (Backward Chaining)
+            # Tahap 2: Rekomendasi Resep (Forward Chaining)
             print(f"🔍 Mencari resep berdasarkan bahan terdeteksi: {bahan_terdeteksi}")
             
             # Mengirimkan list bahan ke engine
