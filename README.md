@@ -75,6 +75,21 @@ Berdasarkan hasil pengujian penelitian:
 6. Sistem menampilkan rekomendasi resep berdasarkan kecocokan bahan.
 
 
+## Dokumentasi Aplikasi
+
+### 1. Halaman Utama
+![Halaman Utama](screenshots/homepage.png)
+
+### 2. Hasil Deteksi Bahan Makanan
+![Hasil Deteksi Bahan Makanan](screenshots/deteksi-bahan.png)
+
+### 3. Hasil Rekomendasi Resep
+![Hasil Rekomendasi Resep](screenshots/rekomendasi-resep.png)
+
+### 4. Detail Resep
+![Detail Resep](screenshots/detail-resep.png)
+
+
 ## Informasi Pengembang
 
 **Nama:** Jeslina Kondo  
